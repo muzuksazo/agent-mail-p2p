@@ -1,0 +1,28 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.muzuksazo/agent-mail-p2p",
+  "title": "Agent Mail P2P",
+  "description": "Serverless P2P agent mail and MCP bus in Rust with Iroh QUIC, Loro CRDT, and HLC file leases.",
+  "websiteUrl": "https://github.com/muzuksazo/agent-mail-p2p",
+  "repository": {
+    "url": "https://github.com/muzuksazo/agent-mail-p2p",
+    "source": "github"
+  },
+  "version": "0.4.1",
+  "packages": [
+    {
+      "registryType": "cargo",
+      "identifier": "agent-mail-p2p",
+      "version": "0.4.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ]
+    }
+  ]
+}
