@@ -8,12 +8,12 @@
     "url": "https://github.com/muzuksazo/agent-mail-p2p",
     "source": "github"
   },
-  "version": "0.4.1",
+  "version": "0.4.2",
   "packages": [
     {
       "registryType": "cargo",
       "identifier": "agent-mail-p2p",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "transport": {
         "type": "stdio"
       },

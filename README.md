@@ -170,4 +170,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and open [`good first issue`](https://git
 
 Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
 
-<!-- mcp-name: io.github.muzuksazo/agent-mail-p2p -->
+- MCP Registry: `mcp-name: io.github.muzuksazo/agent-mail-p2p`
