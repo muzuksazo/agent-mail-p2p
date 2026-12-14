@@ -1,12 +1,11 @@
-//! `agent-mail-p2p` 단일 실행 바이너리 엔트리포인트
+//! `agent-mail-p2p` single-binary entrypoint.
 //!
-//! 사용 예시:
-//!   1) 팀장(방 개설 + Overseer 루트 키 생성):
-//!      `agent-mail-p2p open --agent pm --name 민준 --port 18765`
-//!      -> 콘솔에 `amp2p_...` 스웜 티켓 출력!
-//!   2) 팀원 4명(각자 집/학교 공유기 뒤에서 티켓 하나로 P2P 직결 합류):
-//!      `agent-mail-p2p join <TICKET> --agent be --name 도윤 --port 18766`
-//!   3) Claude Code / Codex / Cursor 로컬 MCP 브리지 연결:
+//! Examples:
+//!   1) Host (open a P2P room and issue an Overseer root key + invite ticket):
+//!      `agent-mail-p2p open --agent pm --name host --port 18765`
+//!   2) Teammates (NAT traversal hole-punching join via invite ticket):
+//!      `agent-mail-p2p join <TICKET> --agent be --name dev --port 18766`
+//!   3) Local MCP stdio bridge for Codex, Claude Code, or Cursor:
 //!      `agent-mail-p2p mcp --agent be --daemon-url http://127.0.0.1:18766`
 
 mod app_mode;
@@ -42,29 +41,28 @@ use crate::layer5_mcp_bridge::{
 #[derive(Parser)]
 #[command(name = "agent-mail-p2p", version, about = "5-Layer Serverless P2P Agent Mail & MCP Bus")]
 struct Cli {
-    /// 하위 명령 없이 실행하면(= 앱 더블클릭) 앱 모드로 동작한다.
+    /// Launch interactive browser app mode when invoked without a subcommand.
     #[command(subcommand)]
     cmd: Option<Command>,
 }
 
 #[derive(Subcommand)]
 enum Command {
-    /// 새 5인 팀플 P2P 스웜 개설 (Overseer 루트 키 생성 및 입장 티켓 발급)
+    /// Open a new P2P room (generates Overseer root key and prints an invite ticket)
     Open {
         #[arg(long, default_value = "pm")]
         agent: String,
-        #[arg(long, default_value = "민준")]
+        #[arg(long, default_value = "host")]
         name: String,
         #[arg(long, default_value_t = 18765)]
         port: u16,
         #[arg(long, default_value = ".agent_mail_p2p")]
         data_dir: PathBuf,
-        /// 예전에 발급한 입장 티켓: 그 방을 그대로 다시 연다(팀원 재초대 불필요).
-        /// 없으면 data_dir의 room.topic을 다시 쓰고, 그것도 없으면 새 방을 만든다.
+        /// Reopen an existing room from a previous invite ticket (reuses data_dir/room.topic if omitted)
         #[arg(long)]
         reopen: Option<String>,
     },
-    /// 기존 P2P 스웜에 티켓 하나로 홀펀칭 합류 + 오프라인 누락 메시지 자동 복구
+    /// Join an existing P2P swarm with an invite ticket and recover missed history
     Join {
         ticket: String,
         #[arg(long)]
@@ -78,7 +76,7 @@ enum Command {
         #[arg(long, default_value = ".agent_mail_p2p")]
         data_dir: PathBuf,
     },
-    /// 로컬 에이전트용 stdio MCP 서버 + notifications/claude/channel 푸시 브리지
+    /// Run a local stdio MCP server (plus optional Claude channel push notifications)
     Mcp {
         #[arg(long)]
         agent: String,
@@ -87,10 +85,9 @@ enum Command {
         #[arg(long)]
         no_channel_push: bool,
     },
-    /// 앱 모드(시작 화면 → 방 만들기/초대 코드 → 단톡방). 인자 없이 실행한 것과 같다.
+    /// Launch browser app mode (start screen -> create/join room -> team room UI)
     App,
-    /// 메일이 올 때까지 기다렸다가 내용을 출력하고 끝난다. AI가 Bash 도구로 백그라운드 실행해 두면
-    /// 일하는 도중에도 메일이 오는 즉시 알림을 받는다(orch-team `call peer_wait`와 같은 방식).
+    /// Block until new unread mail arrives, print a summary, and exit (ideal for background agent listeners)
     Wait {
         #[arg(long)]
         agent: String,
@@ -101,25 +98,32 @@ enum Command {
         #[arg(long, default_value_t = 28800)]
         max_secs: u64,
     },
-    /// Claude Code에 MCP 등록 + 받기용 훅(PostToolUse·UserPromptSubmit·Stop asyncRewake) 설치
+    /// Register MCP server and lifecycle hooks in Claude Code (~/.claude/settings.json)
     ConnectClaude {
         #[arg(long)]
         agent: String,
         #[arg(long, default_value_t = 18765)]
         port: u16,
     },
-    /// PostToolUse / PreToolUse 라이프사이클 훅 실행
+    /// Register the agent-mail MCP server in OpenAI Codex CLI (`codex mcp add`)
+    ConnectCodex {
+        #[arg(long)]
+        agent: String,
+        #[arg(long, default_value_t = 18765)]
+        port: u16,
+    },
+    /// Run a lifecycle hook (post-tool | prompt | listen | session-start | pre-tool)
     Hook {
-        /// post-tool | prompt | stop-wait | session-start
+        /// Hook mode: post-tool | prompt | listen | session-start | pre-tool
         mode: String,
         #[arg(long)]
         agent: String,
         #[arg(long, default_value = "http://127.0.0.1:18765")]
         daemon_url: String,
-        /// stop-wait: 메일을 기다리는 최대 초
+        /// Maximum wait seconds for listen / stop-wait mode
         #[arg(long, default_value_t = 86000)]
         max_secs: u64,
-        /// session-start: 꺼진 방을 다시 켤 때 쓰는 터미널용 방 폴더(기본 ~/.agent_mail_p2p)
+        /// Room state directory used by session-start auto-restart (default ~/.agent_mail_p2p)
         #[arg(long)]
         data_dir: Option<PathBuf>,
     },
@@ -145,6 +149,10 @@ async fn main() -> Result<()> {
         Command::Wait { agent, session, daemon_url, max_secs } => hooks::bg_wait(&agent, &session, &daemon_url, max_secs),
         Command::ConnectClaude { agent, port } => {
             println!("{}", serde_json::to_string_pretty(&app_mode::connect_claude(&agent, port))?);
+            Ok(())
+        }
+        Command::ConnectCodex { agent, port } => {
+            println!("{}", serde_json::to_string_pretty(&app_mode::connect_codex(&agent, port))?);
             Ok(())
         }
 
@@ -299,9 +307,9 @@ async fn run_p2p_daemon(
     let initial_delta = store.upsert_local_agent(
         &agent_id,
         &agent_name,
-        if is_overseer { "팀장 · 아키텍트" } else { "팀원 에이전트" },
-        "claude-code",
-        "P2P 스웜 협업 중",
+        if is_overseer { "Host · Architect" } else { "Member Agent" },
+        "mcp-client",
+        "Active in P2P swarm",
         10,
         "working",
         &data_encoding::HEXLOWER.encode(&my_pk),

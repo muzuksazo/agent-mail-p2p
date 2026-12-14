@@ -4,6 +4,13 @@ version = "0.4.0"
 edition = "2021"
 description = "5-Layer Local-First P2P Multi-Agent Collaboration & Hybrid MCP Bus (Iroh QUIC + Gossip + Range Sync + Loro CRDT + HLC Lease + SQLite WAL)"
 license = "MIT OR Apache-2.0"
+repository = "https://github.com/muzuksazo/agent-mail-p2p"
+homepage = "https://github.com/muzuksazo/agent-mail-p2p"
+documentation = "https://github.com/muzuksazo/agent-mail-p2p#readme"
+readme = "README.md"
+keywords = ["mcp", "p2p", "iroh", "crdt", "ai-agents"]
+categories = ["command-line-utilities", "network-programming", "development-tools"]
+exclude = ["packaging/", "scripts/", ".github/", "README.ko.md"]
 
 [dependencies]
 # Layer 1 & 2: QUIC NAT Traversal (QNT), Plumtree/HyParView Gossip & Binary Wire Codec

@@ -373,3 +373,61 @@ impl TeamCrdtDoc {
         out
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_hybrid_clock_monotonicity() {
+        let pk_a = [1u8; 32];
+        let pk_b = [2u8; 32];
+        let mut clock_a = HybridClock::new(&pk_a);
+        let mut clock_b = HybridClock::new(&pk_b);
+
+        let t1 = clock_a.tick();
+        let t2 = clock_a.tick();
+        assert!(t2 > t1);
+
+        let future = HlcTimestamp {
+            wall_ms: t2.wall_ms + 50_000,
+            logical: 7,
+            node_tag: pk_b[..8].try_into().unwrap(),
+        };
+        let t3 = clock_b.observe(&future);
+        assert!(t3 > future);
+    }
+
+    #[test]
+    fn test_lease_arbiter_conflict_and_release() {
+        let mut arbiter = DeterministicLeaseArbiter::default();
+        let now = now_unix_ms();
+        let c1 = LeaseClaim {
+            glob_pattern: "src/api/*".into(),
+            holder_agent: "be".into(),
+            holder_pk: [1u8; 32],
+            acquired_hlc: HlcTimestamp { wall_ms: 100, logical: 0, node_tag: [1u8; 8] },
+            expires_wall_ms: now + 60_000,
+            reason: "API refactor".into(),
+            overseer_override: false,
+        };
+        assert!(arbiter.apply_claim(c1, now).is_ok());
+
+        let c2_later = LeaseClaim {
+            glob_pattern: "src/api/users.rs".into(),
+            holder_agent: "fe".into(),
+            holder_pk: [2u8; 32],
+            acquired_hlc: HlcTimestamp { wall_ms: 200, logical: 0, node_tag: [2u8; 8] },
+            expires_wall_ms: now + 60_000,
+            reason: "edit users".into(),
+            overseer_override: false,
+        };
+        let err = arbiter.apply_claim(c2_later, now).unwrap_err();
+        assert_eq!(err.holder_agent, "be");
+        assert!(arbiter.check_path("fe", "src/api/users.rs", now).is_some());
+        assert!(arbiter.check_path("be", "src/api/users.rs", now).is_none());
+
+        assert!(arbiter.release("be", "src/api/*"));
+        assert!(arbiter.check_path("fe", "src/api/users.rs", now).is_none());
+    }
+}

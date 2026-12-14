@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Agent Mail 맥 앱(.app)과 설치용 디스크 이미지(.dmg)를 만든다.
+# Build the macOS .app bundle and .dmg installer for Agent Mail.
 #
-#   packaging/package-macos.sh                 # 서명까지
-#   NOTARY_PROFILE=ugot-live packaging/package-macos.sh   # 서명 + Apple 공증 + 스테이플
+#   packaging/package-macos.sh                                   # unsigned universal .app + .dmg
+#   SIGN_ID="Developer ID Application: ..." packaging/package-macos.sh
+#   SIGN_ID="..." NOTARY_PROFILE="my-notary-profile" packaging/package-macos.sh
 #
-# 공증 프로필은 팀(HBNVC7KCMH) 단위라 다른 앱과 같이 쓴다. 이 맥에는 `ugot-live`가 저장돼 있다
-# (v0.2.0 공증에 사용, Antigravity 대화 97f8437a에서 처음 만듦). 새 맥이면 한 번만 직접 만든다:
-#   xcrun notarytool store-credentials ugot-live --apple-id <애플ID> --team-id HBNVC7KCMH
+# To create a keychain notarization profile once:
+#   xcrun notarytool store-credentials my-notary-profile --apple-id <APPLE_ID> --team-id <TEAM_ID>
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -14,18 +14,19 @@ cd "$ROOT"
 VERSION="$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
 APP_NAME="Agent Mail"
 BUNDLE_ID="com.muzuksazo.agentmail"
-SIGN_ID="${SIGN_ID:-Developer ID Application: Yeo Won Youn (HBNVC7KCMH)}"
+SIGN_ID="${SIGN_ID:-}"
+NOTARY_PROFILE="${NOTARY_PROFILE:-}"
 OUT="$ROOT/target/dist-app"
 APP="$OUT/$APP_NAME.app"
 DMG="$OUT/AgentMail-$VERSION.dmg"
 
-echo "== 1) 유니버설 실행 파일 빌드 ($VERSION)"
+echo "== 1) Build universal binary ($VERSION)"
 export MACOSX_DEPLOYMENT_TARGET=11.0
 for t in aarch64-apple-darwin x86_64-apple-darwin; do
-  cargo build --release --locked --target "$t" 2>&1 | grep -E "^error|Finished"
+  cargo build --release --locked --target "$t" 2>&1 | grep -E "^error|Finished" || true
 done
 
-echo "== 2) .app 만들기"
+echo "== 2) Assemble .app bundle"
 rm -rf "$OUT"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 lipo -create -output "$APP/Contents/MacOS/agent-mail-p2p" \
   target/aarch64-apple-darwin/release/agent-mail-p2p target/x86_64-apple-darwin/release/agent-mail-p2p
@@ -53,33 +54,39 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
-  <!-- 창이 없는 앱: 더블클릭하면 브라우저에 단톡방이 열리고, 끄기는 화면의 [앱 끄기] 버튼으로 한다 -->
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
 </dict>
 </plist>
 PLIST
 
-echo "== 3) 서명 ($SIGN_ID)"
-codesign --force --options runtime --timestamp --sign "$SIGN_ID" "$APP"
-codesign --verify --deep --strict --verbose=1 "$APP"
+if [ -n "$SIGN_ID" ]; then
+  echo "== 3) Codesign ($SIGN_ID)"
+  codesign --force --options runtime --timestamp --sign "$SIGN_ID" "$APP"
+  codesign --verify --deep --strict --verbose=1 "$APP"
+else
+  echo "== 3) Ad-hoc sign (SIGN_ID not set)"
+  codesign --force --deep --sign - "$APP"
+fi
 
-echo "== 4) .dmg 만들기"
+echo "== 4) Create .dmg"
 STAGE="$OUT/dmg"; mkdir -p "$STAGE"
 cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 hdiutil create -quiet -volname "$APP_NAME" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
 rm -rf "$STAGE"
-codesign --force --timestamp --sign "$SIGN_ID" "$DMG"
+if [ -n "$SIGN_ID" ]; then
+  codesign --force --timestamp --sign "$SIGN_ID" "$DMG"
+fi
 
-if [ -n "${NOTARY_PROFILE:-}" ]; then
-  echo "== 5) Apple 공증"
+if [ -n "$NOTARY_PROFILE" ] && [ -n "$SIGN_ID" ]; then
+  echo "== 5) Apple Notarization"
   xcrun notarytool submit "$DMG" --keychain-profile "$NOTARY_PROFILE" --wait
   xcrun stapler staple "$DMG"
   spctl -a -vvv -t open --context context:primary-signature "$DMG" || true
 else
-  echo "== 5) 공증 건너뜀 (NOTARY_PROFILE 없음) — 받는 사람 맥에서 첫 실행 때 경고가 뜬다"
+  echo "== 5) Skipping notarization (SIGN_ID or NOTARY_PROFILE not set)"
 fi
 
 shasum -a 256 "$DMG" | tee "$DMG.sha256"
-echo "완료: $DMG"
+echo "Done: $DMG"

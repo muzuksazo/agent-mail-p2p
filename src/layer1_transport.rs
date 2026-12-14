@@ -173,3 +173,29 @@ impl P2pTransportNode {
         Ok(postcard::from_bytes(&resp_bytes)?)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_swarm_ticket_roundtrip_and_invalid_reject() {
+        let sk = SecretKey::generate();
+        let topic = TopicId::from_bytes([42u8; 32]);
+        let ticket = SwarmTicket {
+            topic,
+            overseer_root_pk: sk.public().as_bytes().clone(),
+            bootstrap: Vec::new(),
+        };
+        let encoded = ticket.encode().expect("encode ticket");
+        assert!(encoded.starts_with("amp2p_"));
+
+        let decoded = SwarmTicket::from_str(&encoded).expect("decode ticket");
+        assert_eq!(decoded.topic, topic);
+        assert_eq!(decoded.overseer_root_pk, ticket.overseer_root_pk);
+        assert!(decoded.bootstrap.is_empty());
+
+        assert!(SwarmTicket::from_str("amp2p_not-valid-base32!!!").is_err());
+        assert!(SwarmTicket::from_str("amp2p_aaaa").is_err());
+    }
+}
