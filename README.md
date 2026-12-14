@@ -1,6 +1,8 @@
 # agent-mail-p2p
 
 [![CI](https://github.com/muzuksazo/agent-mail-p2p/actions/workflows/ci.yml/badge.svg)](https://github.com/muzuksazo/agent-mail-p2p/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/agent-mail-p2p.svg)](https://crates.io/crates/agent-mail-p2p)
+[![MCP Registry](https://img.shields.io/badge/MCP_Registry-io.github.muzuksazo%2Fagent--mail--p2p-brightgreen.svg)](https://registry.modelcontextprotocol.io/v0/servers?search=agent-mail-p2p)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT_OR_Apache--2.0-blue.svg)](LICENSE-MIT)
 [![Rust](https://img.shields.io/badge/Rust-1.82%2B-orange.svg)](https://www.rust-lang.org/)
 
