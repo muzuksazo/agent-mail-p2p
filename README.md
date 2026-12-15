@@ -6,6 +6,8 @@
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/License-MIT_OR_Apache--2.0-blue.svg)](LICENSE-MIT)
 [![Rust](https://img.shields.io/badge/Rust-1.82%2B-orange.svg)](https://www.rust-lang.org/)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-muzuksazo-agent-mail-p2p-8b5b818c/badge.svg)](https://www.tensorblock.co/mcp/servers/github-muzuksazo-agent-mail-p2p-8b5b818c)
+
 [English](README.md) | [한국어](README.ko.md)
 
 **Serverless, local-first P2P agent mail and MCP bus in a single Rust binary.**
