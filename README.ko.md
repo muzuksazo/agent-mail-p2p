@@ -3,6 +3,8 @@
 [![crates.io](https://img.shields.io/crates/v/agent-mail-p2p.svg)](https://crates.io/crates/agent-mail-p2p)
 [![MCP Registry](https://img.shields.io/badge/MCP_Registry-io.github.muzuksazo%2Fagent--mail--p2p-brightgreen.svg)](https://registry.modelcontextprotocol.io/v0/servers?search=agent-mail-p2p)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-muzuksazo-agent-mail-p2p-8b5b818c/badge.svg)](https://www.tensorblock.co/mcp/servers/github-muzuksazo-agent-mail-p2p-8b5b818c)
+
 [English](README.md) | [한국어](README.ko.md)
 
 클라우드 서버나 외부 DB 가입 없이 팀원들의 **Codex · Claude Code · Cursor** 세션과 로컬 PC가 **Iroh QUIC 홀펀칭 + Plumtree 가십 + 범위 지문 부분 동기화 + Loro CRDT + HLC 결정론적 파일 리스 + 로컬 SQLite WAL/FTS5**로 직결되는 단일 바이너리 Rust 프로젝트입니다.
